@@ -1,0 +1,43 @@
+name: publish
+
+# Trusted Publishing: no npm token. npm verifies the OIDC identity of this
+# workflow (owner Optimly-AI-inc, repo optimly-index-typescript, workflow
+# publish.yml, environment npm) and mints a short-lived publish token.
+#
+# The repo convention is that every build runs in Docker. This workflow runs
+# npm inside the same node:26-alpine image the CI gate uses, following the
+# pattern in the Python client's publish.yml. The OIDC exchange still works
+# because GitHub's ACTIONS_ID_TOKEN_REQUEST_* env vars and the id-token: write
+# permission are forwarded into the container.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      # Mandatory for Trusted Publishing — GitHub issues the OIDC token here.
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the Docker image
+        run: make build
+
+      - name: Publish to npm
+        run: |
+          docker run --rm \
+            -v "$PWD":/src \
+            -v /src/node_modules \
+            -e ACTIONS_ID_TOKEN_REQUEST_URL \
+            -e ACTIONS_ID_TOKEN_REQUEST_TOKEN \
+            -w /src \
+            optimly-index-typescript-dev \
+            npm publish
