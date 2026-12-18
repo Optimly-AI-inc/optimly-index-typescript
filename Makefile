@@ -8,7 +8,7 @@ DOCKER := docker
 # would mask the dependencies the image installed.
 NODE   := $(DOCKER) run --rm -v "$(CURDIR)":/src -v /src/node_modules -w /src $(IMAGE)
 
-.PHONY: help build test typecheck check shell clean
+.PHONY: help build test typecheck pack check shell clean
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -21,6 +21,9 @@ test: build ## Run the test suite
 
 typecheck: build ## Type-check without emitting
 	$(NODE) npm run typecheck
+
+pack: build ## Build the npm tarball; verifies dist/ is included
+	$(NODE) npm pack --dry-run --json
 
 check: build ## The full gate CI runs: type-check, build, tests
 	$(NODE) sh -c 'npm run typecheck && node --test test/*.test.ts'

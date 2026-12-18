@@ -24,7 +24,8 @@
     "build": "tsc --build",
     "clean": "tsc --build --clean",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test test/*.test.ts",
+    "prepack": "npm run build"
   },
   "repository": {
     "type": "git",
