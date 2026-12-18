@@ -36,6 +36,7 @@ jobs:
           docker run --rm \
             -v "$PWD":/src \
             -v /src/node_modules \
+            -e GITHUB_ACTIONS \
             -e ACTIONS_ID_TOKEN_REQUEST_URL \
             -e ACTIONS_ID_TOKEN_REQUEST_TOKEN \
             -w /src \
