@@ -4,11 +4,12 @@ name: publish
 # workflow (owner Optimly-AI-inc, repo optimly-index-typescript, workflow
 # publish.yml, environment npm) and mints a short-lived publish token.
 #
-# The repo convention is that every build runs in Docker. This workflow runs
-# npm inside the same node:26-alpine image the CI gate uses, following the
-# pattern in the Python client's publish.yml. The OIDC exchange still works
-# because GitHub's ACTIONS_ID_TOKEN_REQUEST_* env vars and the id-token: write
-# permission are forwarded into the container.
+# The build runs in Docker — the repo convention, and the only place tsc lives.
+# The publish runs on the runner against the tarball the build produced. That
+# split matters: `npm publish <tarball>` is a file spec, so npm runs no
+# lifecycle scripts (no prepack, no tsc) and the step needs no node_modules —
+# and because it runs on the runner it inherits the GitHub OIDC and provenance
+# env vars directly, with no -e forwarding.
 on:
   push:
     tags:
@@ -28,17 +29,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the Docker image
-        run: make build
-
-      - name: Publish to npm
+      - name: Build the package tarball in Docker
         run: |
+          make build
+          mkdir -p dist/tarball
           docker run --rm \
             -v "$PWD":/src \
             -v /src/node_modules \
-            -e GITHUB_ACTIONS \
-            -e ACTIONS_ID_TOKEN_REQUEST_URL \
-            -e ACTIONS_ID_TOKEN_REQUEST_TOKEN \
             -w /src \
             optimly-index-typescript-dev \
-            npm publish
+            npm pack --pack-destination /src/dist/tarball
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "26"
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false # never use caching in release builds
+
+      - name: Publish to npm
+        run: npm publish ./dist/tarball/optimly-*.tgz
