@@ -39,6 +39,17 @@ jobs:
             -e GITHUB_ACTIONS \
             -e ACTIONS_ID_TOKEN_REQUEST_URL \
             -e ACTIONS_ID_TOKEN_REQUEST_TOKEN \
+            -e GITHUB_SERVER_URL \
+            -e GITHUB_REPOSITORY \
+            -e GITHUB_REPOSITORY_ID \
+            -e GITHUB_REPOSITORY_OWNER_ID \
+            -e GITHUB_WORKFLOW_REF \
+            -e GITHUB_EVENT_NAME \
+            -e GITHUB_REF \
+            -e GITHUB_SHA \
+            -e GITHUB_RUN_ID \
+            -e GITHUB_RUN_ATTEMPT \
+            -e RUNNER_ENVIRONMENT \
             -w /src \
             optimly-index-typescript-dev \
             npm publish
